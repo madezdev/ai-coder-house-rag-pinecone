@@ -1,0 +1,79 @@
+{
+  "alias.md": {
+    "titulo": "Alias",
+    "pagina": "https://pydantic.dev/docs/validation/latest/concepts/alias/",
+    "categorias": [
+      "campos",
+      "serializacion"
+    ]
+  },
+  "config.md": {
+    "titulo": "Configuration",
+    "pagina": "https://pydantic.dev/docs/validation/latest/concepts/config/",
+    "categorias": [
+      "configuracion",
+      "modelos"
+    ]
+  },
+  "dataclasses.md": {
+    "titulo": "Dataclasses",
+    "pagina": "https://pydantic.dev/docs/validation/latest/concepts/dataclasses/",
+    "categorias": [
+      "modelos"
+    ]
+  },
+  "fields.md": {
+    "titulo": "Fields",
+    "pagina": "https://pydantic.dev/docs/validation/latest/concepts/fields/",
+    "categorias": [
+      "campos",
+      "modelos"
+    ]
+  },
+  "json_schema.md": {
+    "titulo": "JSON Schema",
+    "pagina": "https://pydantic.dev/docs/validation/latest/concepts/json_schema/",
+    "categorias": [
+      "json-schema",
+      "serializacion"
+    ]
+  },
+  "serialization.md": {
+    "titulo": "Serialization",
+    "pagina": "https://pydantic.dev/docs/validation/latest/concepts/serialization/",
+    "categorias": [
+      "serializacion"
+    ]
+  },
+  "strict_mode.md": {
+    "titulo": "Strict Mode",
+    "pagina": "https://pydantic.dev/docs/validation/latest/concepts/strict_mode/",
+    "categorias": [
+      "validacion",
+      "tipos"
+    ]
+  },
+  "type_adapter.md": {
+    "titulo": "Type Adapter",
+    "pagina": "https://pydantic.dev/docs/validation/latest/concepts/type_adapter/",
+    "categorias": [
+      "tipos",
+      "validacion"
+    ]
+  },
+  "unions.md": {
+    "titulo": "Unions",
+    "pagina": "https://pydantic.dev/docs/validation/latest/concepts/unions/",
+    "categorias": [
+      "tipos",
+      "validacion"
+    ]
+  },
+  "validators.md": {
+    "titulo": "Validators",
+    "pagina": "https://pydantic.dev/docs/validation/latest/concepts/validators/",
+    "categorias": [
+      "validacion"
+    ]
+  }
+}
