@@ -1,0 +1,22 @@
+[
+  {
+    "pregunta": "¿Qué diferencia hay entre un field_validator con mode='before' y uno con mode='after'?",
+    "documento_id_esperado": "validators.md"
+  },
+  {
+    "pregunta": "¿Cómo permito que un modelo se cargue tanto con el alias como con el nombre del campo?",
+    "documento_id_esperado": "alias.md"
+  },
+  {
+    "pregunta": "¿Qué es una unión discriminada y qué ventaja tiene sobre el modo smart?",
+    "documento_id_esperado": "unions.md"
+  },
+  {
+    "pregunta": "¿Cómo evito que Pydantic convierta el texto '123' en un entero al validar?",
+    "documento_id_esperado": "strict_mode.md"
+  },
+  {
+    "pregunta": "¿Cómo valido una lista de enteros sin definir una clase BaseModel?",
+    "documento_id_esperado": "type_adapter.md"
+  }
+]
