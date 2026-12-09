@@ -27,6 +27,7 @@ from .settings import (
     DIMENSION,
     MANIFEST_PATH,
     Settings,
+    configure_logging,
     embeddings_for,
     pinecone_client,
     settings_from_env,
@@ -241,10 +242,7 @@ def wait_for_count(
 
 
 def main() -> None:
-    logging.basicConfig(
-        level=logging.INFO, format="%(asctime)s %(levelname)-7s %(message)s", datefmt="%H:%M:%S"
-    )
-    logging.getLogger("httpx").setLevel(logging.WARNING)
+    configure_logging()
     try:
         settings = settings_from_env()
         pc = pinecone_client(settings)

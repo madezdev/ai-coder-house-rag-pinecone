@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import math
 import shutil
 import tempfile
@@ -11,6 +12,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from unittest import mock
 
 import tiktoken
 from langchain_core.embeddings import Embeddings
@@ -44,6 +46,7 @@ from pinecone_rag.settings import (
     DIMENSION,
     MANIFEST_PATH,
     Settings,
+    configure_logging,
     settings_from_env,
 )
 from pinecone_rag.setup_index import ensure_index
@@ -202,6 +205,14 @@ class SettingsTests(TempDirCase):
     def test_missing_env_file(self) -> None:
         with self.assertRaisesRegex(ValueError, ".env"):
             settings_from_env(self.tmp / ".env")
+
+    def test_script_logging_hides_the_http_calls_of_the_sdks(self) -> None:
+        for name in ("httpx", "pinecone"):
+            self.addCleanup(logging.getLogger(name).setLevel, logging.getLogger(name).level)
+        with mock.patch("logging.basicConfig"):
+            configure_logging()
+        self.assertEqual(logging.getLogger("pinecone").level, logging.WARNING)
+        self.assertEqual(logging.getLogger("httpx").level, logging.WARNING)
 
 
 class SetupIndexTests(unittest.TestCase):

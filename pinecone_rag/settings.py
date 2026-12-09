@@ -1,5 +1,6 @@
 """Settings of the Pinecone RAG: .env keys, index shape, namespace and chunking."""
 
+import logging
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -61,6 +62,15 @@ def settings_from_env(path: Path = ENV_PATH) -> Settings:
         index_name=index_name,
         namespace=namespace,
     )
+
+
+def configure_logging() -> None:
+    """Shows the steps of the scripts; the SDKs log every HTTP call at INFO and would bury them."""
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)-7s %(message)s", datefmt="%H:%M:%S"
+    )
+    for sdk in ("httpx", "pinecone"):
+        logging.getLogger(sdk).setLevel(logging.WARNING)
 
 
 def pinecone_client(settings: Settings) -> Pinecone:

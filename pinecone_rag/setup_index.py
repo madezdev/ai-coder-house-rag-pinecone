@@ -17,6 +17,7 @@ from .settings import (
     EMBEDDING_MODEL,
     METRIC,
     REGION,
+    configure_logging,
     pinecone_client,
     settings_from_env,
 )
@@ -97,7 +98,7 @@ def wait_until_ready(
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)-7s %(message)s")
+    configure_logging()
     try:
         settings = settings_from_env()
         pc = pinecone_client(settings)
