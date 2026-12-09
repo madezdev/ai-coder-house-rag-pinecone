@@ -44,6 +44,7 @@ python -m pinecone_rag.system "¿Cómo valido una lista de enteros sin un BaseMo
 | Ingesta con `RecursiveCharacterTextSplitter`, embeddings y metadatos (texto, fuente, página, categorías) en un namespace | `pinecone_rag/ingest.py` |
 | Clase `RAGSystem` con un `EnsembleRetriever` de BM25 y Pinecone que devuelve el top-5 | `pinecone_rag/system.py` |
 | `evaluate.py` con 5 preguntas, Precision@5, Recall@5 y un resumen en consola | `pinecone_rag/evaluate.py`, `pinecone_rag/golden_set.json` |
+| Resumen de las métricas en el README | [Resultados](#resultados) |
 
 ## Estructura
 
@@ -111,6 +112,31 @@ for doc in system.search("¿Qué es una unión discriminada?"):
 
 - **Recall@5**: si el documento esperado aparece entre los 5 fragmentos recuperados (1 o 0).
 - **Precision@5**: qué parte de los 5 fragmentos viene del documento esperado.
+
+## Resultados
+
+Corrida del 9 de diciembre de 2026 sobre un índice recién creado, con 112 fragmentos de 10 páginas en el namespace `pydantic-docs`:
+
+| Modo | Precision@5 | Recall@5 |
+| --- | --- | --- |
+| BM25 | 0.40 | 1.00 |
+| Vectorial | 0.56 | 0.80 |
+| Híbrido | 0.48 | 0.80 |
+
+| Pregunta | Esperado | BM25 (P / R) | Vectorial (P / R) | Híbrido (P / R) |
+| --- | --- | --- | --- | --- |
+| 1. `field_validator` con `mode='before'` y `mode='after'` | `validators.md` | 0.80 / 1 | 1.00 / 1 | 1.00 / 1 |
+| 2. Cargar un modelo con el alias o con el nombre del campo | `alias.md` | 0.40 / 1 | 0.80 / 1 | 0.60 / 1 |
+| 3. Unión discriminada frente al modo smart | `unions.md` | 0.40 / 1 | 0.80 / 1 | 0.60 / 1 |
+| 4. Evitar que `'123'` se convierta en entero | `strict_mode.md` | 0.20 / 1 | 0.20 / 1 | 0.20 / 1 |
+| 5. Validar una lista de enteros sin `BaseModel` | `type_adapter.md` | 0.20 / 1 | 0.00 / 0 | 0.00 / 0 |
+
+- BM25 encuentra el documento correcto en las cinco preguntas, pero lo trae mezclado con fragmentos de otras páginas que comparten palabras con la pregunta.
+- La búsqueda vectorial es la más precisa, pero en la pregunta 5 ninguno de sus cinco fragmentos viene de `type_adapter.md`.
+- El híbrido queda entre los dos en precisión y tampoco recupera la pregunta 5. BM25 pone `type_adapter.md` quinto, y con RRF y pesos iguales un quinto puesto en una sola lista queda debajo de los fragmentos que aparecen más arriba o en las dos listas.
+- Precision@5 tiene un techo en dos preguntas: `strict_mode.md` se parte en 4 fragmentos y `type_adapter.md` en 3, así que ahí el máximo posible es 0.80 y 0.60. Con este golden set, el promedio más alto que se puede sacar es 0.88.
+
+En este golden set el híbrido no le gana a la búsqueda vectorial: la diferencia en precisión son 2 fragmentos útiles sobre 25 posiciones (14 del vectorial contra 12 del híbrido). Para saber si conviene darle más peso a BM25 hacen falta más preguntas (ver la limitación sobre los pesos).
 
 ## Limitaciones conocidas
 

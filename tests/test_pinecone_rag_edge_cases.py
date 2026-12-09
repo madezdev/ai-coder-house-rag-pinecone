@@ -1,8 +1,8 @@
-"""Casos límite del RAG con Pinecone: secciones, fusión híbrida, índice, ingesta y scripts.
+"""Edge cases of the Pinecone RAG: sections, hybrid fusion, index, ingestion and scripts.
 
-Ningún test llama a una API ni lee .env: Pinecone y los embeddings son los falsos de
-test_pinecone_rag.py. Donde importa cómo responde el SDK 10.3.0, el falso usa sus propias
-piezas: el IndexModel que arma describe_index y la validación de cada vector antes del upsert.
+No test calls an API or reads .env: Pinecone and the embeddings are the fakes of
+test_pinecone_rag.py. Where the behavior of SDK 10.3.0 matters, the fake uses its own
+pieces: the IndexModel that describe_index builds and the check of each vector before upsert.
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ DENSE_1536 = {"values": {"type": "dense_vector", "dimension": 1536, "metric": "c
 
 
 def index_model(fields: dict[str, Any]) -> Any:
-    """El IndexModel que devuelve describe_index en el SDK 10.3.0 para ese schema."""
+    """The IndexModel that describe_index returns in SDK 10.3.0 for that schema."""
     body = {
         "name": "docs",
         "host": "docs.svc.pinecone.io",
@@ -57,7 +57,7 @@ def index_model(fields: dict[str, Any]) -> Any:
 
 
 class SchemaPinecone(FakePinecone):
-    """Un índice que ya existe, descrito con el IndexModel real del SDK."""
+    """An index that already exists, described with the real IndexModel of the SDK."""
 
     def __init__(self, fields: dict[str, Any]) -> None:
         super().__init__(dimension=1536)
@@ -68,8 +68,8 @@ class SchemaPinecone(FakePinecone):
 
 
 class SdkValidatingIndex(FakeIndex):
-    """Valida cada lote como Index.upsert del SDK antes de mandarlo: un vector inválido
-    hace fallar ese lote entero, pero los lotes anteriores ya quedaron subidos."""
+    """Checks each batch like the SDK's Index.upsert before sending it: an invalid vector
+    fails that whole batch, but the earlier batches are already stored."""
 
     def upsert(self, *, vectors: list[dict], namespace: str, show_progress: bool = True) -> None:
         for record in vectors:
@@ -85,7 +85,7 @@ class FailingSecondBatchIndex(FakeIndex):
 
 
 class TranslatingEmbeddings(KeywordEmbeddings):
-    """Entiende la consulta en español como un modelo multilingüe: 'unión' es 'union'."""
+    """Reads the Spanish query like a multilingual model would: 'unión' is 'union'."""
 
     def embed_query(self, text: str) -> list[float]:
         return super().embed_query(text.lower().replace("unión", "union"))
@@ -114,19 +114,19 @@ def page(text: str) -> Document:
 class SectionEdgeCaseTests(unittest.TestCase):
     maxDiff = None
 
-    def test_fragmento_que_empieza_con_un_titulo_lleva_ese_titulo_como_seccion(self) -> None:
+    def test_chunk_starting_with_a_heading_takes_it_as_its_section(self) -> None:
         wrong = {}
         for source in load_pages():
-            # Solo títulos reales: un fragmento puede empezar con un "# comentario" de código.
+            # Only real headings: a chunk may start with a "# comment" of a code block.
             titles = {title for _, title in heading_positions(source.page_content)}
             for chunk in split_pages([source]):
                 match = HEADING.match(chunk.page_content.split("\n", 1)[0])
                 title = match.group(2).strip() if match else None
                 if title in titles and chunk.metadata["seccion"] != title:
                     wrong[chunk.id] = (title, chunk.metadata["seccion"])
-        self.assertEqual(wrong, {}, "fragmento: (título con el que empieza, seccion guardada)")
+        self.assertEqual(wrong, {}, "chunk: (heading it starts with, stored section)")
 
-    def test_la_superposicion_entre_fragmentos_no_cambia_la_seccion(self) -> None:
+    def test_overlap_between_chunks_keeps_the_section(self) -> None:
         def paragraph(tag: str) -> str:
             return (
                 f"El párrafo {tag} explica una idea propia del bloque {tag} con varias palabras "
@@ -146,16 +146,16 @@ class SectionEdgeCaseTests(unittest.TestCase):
                 expected = "Primera"
             if "párrafo b" in content:
                 expected = "Segunda"
-            with self.subTest(chunk=chunk.id, empieza=content[:20]):
+            with self.subTest(chunk=chunk.id, starts=content[:20]):
                 self.assertEqual(chunk.metadata["seccion"], expected)
 
 
 class HybridEdgeCaseTests(IngestedCase):
-    def test_sin_coincidencias_lexicas_bm25_no_mete_fragmentos_al_azar(self) -> None:
+    def test_without_lexical_matches_bm25_adds_no_random_chunks(self) -> None:
         query = "¿Qué es una unión discriminada?"
         documents = load_namespace_documents(self.pc.index, "ns")
         vocabulary = {token for doc in documents for token in tokenize(doc.page_content)}
-        self.assertFalse(set(tokenize(query)) & vocabulary, "la consulta no comparte palabras")
+        self.assertFalse(set(tokenize(query)) & vocabulary, "the query shares no word")
         vector = PineconeRetriever(
             index=self.pc.index, embeddings=TranslatingEmbeddings(), namespace="ns"
         )
@@ -166,10 +166,10 @@ class HybridEdgeCaseTests(IngestedCase):
 
 
 class SetupIndexEdgeCaseTests(unittest.TestCase):
-    def test_indice_sin_un_unico_vector_denso_sale_con_mensaje_y_no_con_traceback(self) -> None:
+    def test_index_without_a_single_dense_vector_exits_with_a_message(self) -> None:
         schemas = {
-            "documentos": {"text": {"type": "string", "full_text_search": {}}},
-            "dos densos": {**DENSE_1536, "otro": {**DENSE_1536["values"], "dimension": 768}},
+            "documents": {"text": {"type": "string", "full_text_search": {}}},
+            "two dense": {**DENSE_1536, "other": {**DENSE_1536["values"], "dimension": 768}},
         }
         for name, fields in schemas.items():
             with self.subTest(schema=name), mock.patch("logging.basicConfig"), mock.patch.object(
@@ -179,7 +179,7 @@ class SetupIndexEdgeCaseTests(unittest.TestCase):
             ), self.assertRaises(SystemExit):
                 pinecone_rag.setup_index.main()
 
-    def test_si_otro_proceso_crea_el_indice_al_mismo_tiempo_se_reutiliza(self) -> None:
+    def test_index_created_meanwhile_by_another_process_is_reused(self) -> None:
         class RacingPinecone(FakePinecone):
             def has_index(self, name: str) -> bool:
                 return False
@@ -191,7 +191,7 @@ class SetupIndexEdgeCaseTests(unittest.TestCase):
         pc = RacingPinecone()
         self.assertFalse(ensure_index(pc, "docs", sleep=no_sleep))
 
-    def test_un_indice_existente_con_la_forma_del_sdk_se_reutiliza(self) -> None:
+    def test_existing_index_described_by_the_sdk_is_reused(self) -> None:
         self.assertFalse(ensure_index(SchemaPinecone(DENSE_1536), "docs", sleep=no_sleep))
         sparse = {"sparse": {"type": "sparse_vector", "metric": "dotproduct"}}
         with self.assertRaisesRegex(ValueError, "dimensión None"):
@@ -209,37 +209,31 @@ class IngestEdgeCaseTests(TempDirCase):
         (data / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
         return data, data / "manifest.json"
 
-    def test_archivo_con_tilde_no_deja_el_namespace_a_medias(self) -> None:
+    def test_accented_file_name_fails_before_uploading_anything(self) -> None:
         accented = {"índice.md": "# Índice\n\nGuía de la documentación."}
         data, manifest = self.copy_dataset(accented)
         pc = FakePinecone()
         pc.index = SdkValidatingIndex()
         kwargs = dict(settings=SETTINGS, pc=pc, embeddings=KeywordEmbeddings(), sleep=no_sleep)
-        try:
-            result = ingest(data_dir=data, manifest_path=manifest, **kwargs)
-        except ValueError:
-            uploaded = len(pc.index.namespaces.get("ns", {}))
-            self.assertEqual(uploaded, 0, "fragmentos subidos antes de fallar")
-        else:
-            stored = pc.index.namespaces["ns"]
-            self.assertEqual(len(stored), result.chunks)
-            self.assertTrue(all(record_id.isascii() for record_id in stored))
+        with self.assertRaisesRegex(ValueError, "índice.md"):
+            ingest(data_dir=data, manifest_path=manifest, **kwargs)
+        self.assertEqual(pc.index.namespaces, {})
 
-    def test_indice_de_otra_dimension_no_gasta_embeddings_ni_sube_nada(self) -> None:
+    def test_index_of_another_dimension_spends_no_embeddings_and_uploads_nothing(self) -> None:
         pc = FakePinecone(dimension=768)
         embeddings = KeywordEmbeddings()
         with self.assertRaisesRegex(ValueError, "768"):
             ingest(settings=SETTINGS, pc=pc, embeddings=embeddings, sleep=no_sleep)
         self.assertEqual((embeddings.embedded, pc.index.namespaces), (0, {}))
 
-    def test_reingesta_no_toca_otros_namespaces(self) -> None:
+    def test_reingest_leaves_other_namespaces_alone(self) -> None:
         pc = FakePinecone()
         other = {"id": "validators.md#0", "values": [1.0] * 1536, "metadata": {"text": "mío"}}
         pc.index.upsert(vectors=[other], namespace="otro-ns")
         ingest(settings=SETTINGS, pc=pc, embeddings=KeywordEmbeddings(), sleep=no_sleep)
         self.assertEqual(pc.index.namespaces["otro-ns"], {"validators.md#0": other})
 
-    def test_reingesta_sin_cambios_es_idempotente(self) -> None:
+    def test_reingest_without_changes_is_idempotent(self) -> None:
         pc = FakePinecone()
         kwargs = dict(settings=SETTINGS, pc=pc, embeddings=KeywordEmbeddings(), sleep=no_sleep)
         first = ingest(**kwargs)
@@ -248,7 +242,7 @@ class IngestEdgeCaseTests(TempDirCase):
         self.assertEqual((second.chunks, second.deleted), (first.chunks, 0))
         self.assertEqual(json.dumps(pc.index.namespaces, sort_keys=True), before)
 
-    def test_si_falla_un_lote_no_se_borra_nada_de_lo_anterior(self) -> None:
+    def test_failed_batch_deletes_nothing_already_stored(self) -> None:
         pc = FakePinecone()
         kwargs = dict(settings=SETTINGS, pc=pc, embeddings=KeywordEmbeddings(), sleep=no_sleep)
         ingest(**kwargs)
@@ -263,7 +257,7 @@ class IngestEdgeCaseTests(TempDirCase):
 
 
 class ScriptEdgeCaseTests(IngestedCase):
-    def test_clave_de_openai_rechazada_al_indexar_sale_con_mensaje(self) -> None:
+    def test_rejected_openai_key_while_ingesting_exits_with_a_message(self) -> None:
         with mock.patch("logging.basicConfig"), mock.patch.object(
             pinecone_rag.ingest, "settings_from_env", return_value=SETTINGS
         ), mock.patch.object(
@@ -273,7 +267,7 @@ class ScriptEdgeCaseTests(IngestedCase):
         ), self.assertRaises(SystemExit):
             pinecone_rag.ingest.main()
 
-    def test_clave_de_openai_rechazada_al_evaluar_sale_con_mensaje(self) -> None:
+    def test_rejected_openai_key_while_evaluating_exits_with_a_message(self) -> None:
         with mock.patch("logging.basicConfig"), mock.patch.object(
             pinecone_rag.system, "settings_from_env", return_value=SETTINGS
         ), mock.patch.object(
@@ -285,7 +279,7 @@ class ScriptEdgeCaseTests(IngestedCase):
 
 
 class GoldenSetEdgeCaseTests(TempDirCase):
-    def test_formas_invalidas_se_rechazan_con_valueerror(self) -> None:
+    def test_invalid_shapes_raise_valueerror(self) -> None:
         path = self.tmp / "golden.json"
         broken_sets = (
             {"pregunta": "p", "documento_id_esperado": "a.md"},
