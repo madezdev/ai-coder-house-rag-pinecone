@@ -136,7 +136,7 @@ Corrida del 9 de diciembre de 2026 sobre un índice recién creado, con 112 frag
 - El híbrido queda entre los dos en precisión y tampoco recupera la pregunta 5. BM25 pone `type_adapter.md` quinto, y con RRF y pesos iguales un quinto puesto en una sola lista queda debajo de los fragmentos que aparecen más arriba o en las dos listas.
 - Precision@5 tiene un techo en dos preguntas: `strict_mode.md` se parte en 4 fragmentos y `type_adapter.md` en 3, así que ahí el máximo posible es 0.80 y 0.60. Con este golden set, el promedio más alto que se puede sacar es 0.88.
 
-En este golden set el híbrido no le gana a la búsqueda vectorial: la diferencia en precisión son 2 fragmentos útiles sobre 25 posiciones (14 contra 12). Para saber si conviene darle más peso a BM25 hacen falta más preguntas (ver la limitación sobre los pesos).
+En este golden set el híbrido no le gana a la búsqueda vectorial: la diferencia en precisión son 2 fragmentos útiles sobre 25 posiciones (14 del vectorial contra 12 del híbrido). Para saber si conviene darle más peso a BM25 hacen falta más preguntas (ver la limitación sobre los pesos).
 
 ## Limitaciones conocidas
 
